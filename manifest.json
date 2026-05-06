@@ -1,11 +1,11 @@
 {
-  "name": "my-plugin",
+  "name": "sumi-plugin-chat",
   "version": "0.1.0",
-  "description": "my-plugin",
+  "description": "Local AI chat web service plugin for Sumi",
   "author": "Me",
   "license": "Unknown",
-  "repo": "https://github.com/my/my-plugin",
-  "doc": "https://github.com/my/my-plugin",
+  "repo": "https://github.com/summink/sumi-plugin-chat",
+  "doc": "https://github.com/summink/sumi-plugin-chat",
   "platforms": [
     {
       "os": "windows",
@@ -26,6 +26,7 @@
   ],
   "tags": [
     "plugin",
-    "my"
+    "chat",
+    "ai"
   ]
 }

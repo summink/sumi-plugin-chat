@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sumi Plugin Chat</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-soft: #1f2937;
+      --line: #334155;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --user: #1d4ed8;
+      --assistant: #065f46;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      min-height: 100vh;
+    }
+
+    .panel {
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .panel:last-child {
+      border-right: 0;
+      border-left: 1px solid var(--line);
+    }
+
+    .sidebar-title,
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .toolbar,
+    .import-row,
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    button,
+    input,
+    textarea {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+
+    button {
+      background: var(--panel-soft);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: transparent;
+      font-weight: bold;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #450a0a;
+      border-color: transparent;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      background: #020617;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .conversation-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .conversation-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+    }
+
+    .conversation-item.active {
+      outline: 2px solid var(--accent);
+    }
+
+    .conversation-item small,
+    .muted {
+      display: block;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+      background: #020617;
+    }
+
+    .main-header,
+    .composer {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .composer {
+      border-bottom: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .messages {
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 90%;
+      padding: 12px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: var(--user);
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: var(--assistant);
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 24px;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .status {
+      min-height: 24px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .panel,
+      .panel:last-child {
+        border: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .main {
+        min-height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel">
+      <h1 class="sidebar-title">Chats</h1>
+      <div class="toolbar">
+        <button id="new-chat" class="primary">New chat</button>
+        <button id="export-data">Export</button>
+      </div>
+      <div class="import-row">
+        <input id="import-file" type="file" accept="application/json">
+        <button id="import-data">Import</button>
+      </div>
+      <div id="conversation-list" class="conversation-list"></div>
+    </aside>
+
+    <main class="main">
+      <div class="main-header">
+        <h2 id="chat-title" class="section-title">AI Chat</h2>
+        <div id="chat-subtitle" class="muted">Select a chat or send a new message to start one.</div>
+      </div>
+      <div id="messages" class="messages"></div>
+      <form id="composer" class="composer">
+        <textarea id="message-input" placeholder="Ask something..."></textarea>
+        <div class="toolbar">
+          <button type="submit" class="primary" id="send-message">Send</button>
+          <button type="button" class="danger" id="delete-chat">Delete current chat</button>
+        </div>
+        <div id="status" class="status"></div>
+      </form>
+    </main>
+
+    <aside class="panel">
+      <h2 class="section-title">AI Settings</h2>
+      <form id="settings-form">
+        <label>
+          API key
+          <input id="api-key" type="password" placeholder="Leave empty to keep the saved key">
+        </label>
+        <label>
+          Base URL
+          <input id="base-url" type="text" placeholder="https://api.openai.com/v1">
+        </label>
+        <label>
+          Model
+          <input id="model" type="text" placeholder="gpt-4.1-mini">
+        </label>
+        <label>
+          System prompt
+          <textarea id="system-prompt" placeholder="You are a concise and helpful AI assistant."></textarea>
+        </label>
+        <div class="settings-actions">
+          <button type="submit" class="primary">Save settings</button>
+          <button type="button" id="clear-key">Clear saved key</button>
+        </div>
+        <div id="api-key-status" class="muted"></div>
+      </form>
+    </aside>
+  </div>
+
+  <script>
+    const state = {
+      settings: null,
+      conversations: [],
+      currentConversationId: ""
+    };
+
+    const conversationList = document.getElementById("conversation-list");
+    const messages = document.getElementById("messages");
+    const chatTitle = document.getElementById("chat-title");
+    const chatSubtitle = document.getElementById("chat-subtitle");
+    const statusEl = document.getElementById("status");
+    const apiKeyStatus = document.getElementById("api-key-status");
+    const messageInput = document.getElementById("message-input");
+    const importFile = document.getElementById("import-file");
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message || "";
+      statusEl.style.color = isError ? "#fca5a5" : "";
+    }
+
+    function sortConversations(conversations) {
+      return [...conversations].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    }
+
+    function currentConversation() {
+      return state.conversations.find((conversation) => conversation.id === state.currentConversationId) || null;
+    }
+
+    function applyState(nextState) {
+      state.settings = nextState.settings;
+      state.conversations = Array.isArray(nextState.conversations) ? nextState.conversations : [];
+
+      if (!state.currentConversationId || !state.conversations.some((item) => item.id === state.currentConversationId)) {
+        state.currentConversationId = state.conversations[0] ? state.conversations[0].id : "";
+      }
+
+      renderSettings();
+      renderConversations();
+      renderMessages();
+    }
+
+    function renderSettings() {
+      if (!state.settings) {
+        return;
+      }
+
+      document.getElementById("base-url").value = state.settings.baseUrl || "";
+      document.getElementById("model").value = state.settings.model || "";
+      document.getElementById("system-prompt").value = state.settings.systemPrompt || "";
+      document.getElementById("api-key").value = "";
+      apiKeyStatus.textContent = state.settings.hasApiKey ? "A local API key is saved on this server." : "No API key is saved yet.";
+    }
+
+    function renderConversations() {
+      conversationList.innerHTML = "";
+      const items = sortConversations(state.conversations);
+
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "muted";
+        empty.textContent = "No chats yet.";
+        conversationList.appendChild(empty);
+        return;
+      }
+
+      items.forEach((conversation) => {
+        const button = document.createElement("button");
+        button.className = "conversation-item";
+        if (conversation.id === state.currentConversationId) {
+          button.classList.add("active");
+        }
+        button.innerHTML = "";
+
+        const title = document.createElement("strong");
+        title.textContent = conversation.title;
+        const meta = document.createElement("small");
+        meta.textContent = `${conversation.messages.length} messages`;
+
+        button.appendChild(title);
+        button.appendChild(meta);
+        button.addEventListener("click", () => {
+          state.currentConversationId = conversation.id;
+          renderConversations();
+          renderMessages();
+        });
+
+        conversationList.appendChild(button);
+      });
+    }
+
+    function renderMessages() {
+      messages.innerHTML = "";
+      const conversation = currentConversation();
+
+      if (!conversation) {
+        chatTitle.textContent = "AI Chat";
+        chatSubtitle.textContent = "Select a chat or send a new message to start one.";
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Your local chat history will appear here.";
+        messages.appendChild(empty);
+        return;
+      }
+
+      chatTitle.textContent = conversation.title;
+      chatSubtitle.textContent = `Updated ${new Date(conversation.updatedAt).toLocaleString()}`;
+
+      if (!conversation.messages.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "This chat is empty. Send a message to begin.";
+        messages.appendChild(empty);
+        return;
+      }
+
+      conversation.messages.forEach((message) => {
+        const item = document.createElement("div");
+        item.className = `message ${message.role}`;
+        item.textContent = message.content;
+        messages.appendChild(item);
+      });
+
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function fetchState() {
+      const response = await fetch("/api/state");
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Failed to load state");
+      }
+      applyState(payload);
+    }
+
+    async function postJSON(url, payload, options = {}) {
+      const response = await fetch(url, {
+        method: options.method || "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: payload === undefined ? undefined : JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        const error = new Error(data.error || "Request failed");
+        error.payload = data;
+        throw error;
+      }
+      return data;
+    }
+
+    document.getElementById("settings-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      setStatus("Saving settings...");
+
+      try {
+        const payload = {
+          apiKey: document.getElementById("api-key").value,
+          baseUrl: document.getElementById("base-url").value,
+          model: document.getElementById("model").value,
+          systemPrompt: document.getElementById("system-prompt").value,
+          clearApiKey: false
+        };
+        const nextState = await postJSON("/api/settings", payload);
+        applyState(nextState);
+        setStatus("Settings saved.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    document.getElementById("clear-key").addEventListener("click", async () => {
+      setStatus("Clearing saved key...");
+      try {
+        const payload = {
+          apiKey: "",
+          baseUrl: document.getElementById("base-url").value,
+          model: document.getElementById("model").value,
+          systemPrompt: document.getElementById("system-prompt").value,
+          clearApiKey: true
+        };
+        const nextState = await postJSON("/api/settings", payload);
+        applyState(nextState);
+        setStatus("Saved API key cleared.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    document.getElementById("new-chat").addEventListener("click", async () => {
+      setStatus("Creating chat...");
+      try {
+        const payload = await postJSON("/api/conversations", { title: "" });
+        applyState(payload.state);
+        state.currentConversationId = payload.conversationId;
+        renderConversations();
+        renderMessages();
+        setStatus("New chat created.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    document.getElementById("delete-chat").addEventListener("click", async () => {
+      if (!state.currentConversationId) {
+        setStatus("No chat selected.", true);
+        return;
+      }
+      setStatus("Deleting chat...");
+
+      try {
+        const response = await fetch(`/api/conversations?id=${encodeURIComponent(state.currentConversationId)}`, {
+          method: "DELETE"
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Delete failed");
+        }
+        applyState(payload);
+        setStatus("Chat deleted.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    document.getElementById("composer").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = messageInput.value.trim();
+      if (!message) {
+        setStatus("Message is required.", true);
+        return;
+      }
+
+      setStatus("Waiting for AI response...");
+      document.getElementById("send-message").disabled = true;
+
+      try {
+        const payload = await postJSON("/api/chat", {
+          conversationId: state.currentConversationId,
+          message
+        });
+        applyState(payload.state);
+        state.currentConversationId = payload.conversationId;
+        messageInput.value = "";
+        renderConversations();
+        renderMessages();
+        setStatus("Reply received.");
+      } catch (error) {
+        if (error.payload && error.payload.state) {
+          applyState(error.payload.state);
+          state.currentConversationId = error.payload.conversationId || state.currentConversationId;
+          renderConversations();
+          renderMessages();
+        }
+        setStatus(error.message, true);
+      } finally {
+        document.getElementById("send-message").disabled = false;
+      }
+    });
+
+    document.getElementById("export-data").addEventListener("click", () => {
+      window.location.href = "/api/export";
+    });
+
+    document.getElementById("import-data").addEventListener("click", async () => {
+      const file = importFile.files[0];
+      if (!file) {
+        setStatus("Choose a backup file first.", true);
+        return;
+      }
+
+      setStatus("Importing backup...");
+      try {
+        const text = await file.text();
+        const response = await fetch("/api/import", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: text
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Import failed");
+        }
+        applyState(payload);
+        setStatus("Backup imported.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    fetchState().catch((error) => {
+      setStatus(error.message, true);
+    });
+  </script>
+</body>
+</html>
