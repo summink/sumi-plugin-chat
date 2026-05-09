@@ -5,13 +5,36 @@ import (
 	"testing"
 )
 
+type memorySecretStore struct {
+	value string
+}
+
+func (m *memorySecretStore) Get() (string, error) {
+	return m.value, nil
+}
+
+func (m *memorySecretStore) Set(value string) error {
+	m.value = value
+	return nil
+}
+
+func (m *memorySecretStore) Delete() error {
+	m.value = ""
+	return nil
+}
+
+func (m *memorySecretStore) Has() (bool, error) {
+	return m.value != "", nil
+}
+
 func TestStoreChatLifecyclePersistsData(t *testing.T) {
 	t.Parallel()
 
-	storePath := filepath.Join(t.TempDir(), "data.json")
-	store, err := NewStore(storePath)
+	secretStore := &memorySecretStore{}
+	storePath := filepath.Join(t.TempDir(), "data.db")
+	store, err := newStore(storePath, secretStore)
 	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
+		t.Fatalf("newStore() error = %v", err)
 	}
 
 	apiKey := "secret-key"
@@ -37,7 +60,7 @@ func TestStoreChatLifecyclePersistsData(t *testing.T) {
 		t.Fatal("expected conversation ID to be created")
 	}
 	if settings.APIKey != apiKey {
-		t.Fatalf("expected API key to be persisted, got %q", settings.APIKey)
+		t.Fatalf("expected API key to come from secret store, got %q", settings.APIKey)
 	}
 	if got, want := len(conversation.Messages), 1; got != want {
 		t.Fatalf("expected %d message, got %d", want, got)
@@ -54,15 +77,24 @@ func TestStoreChatLifecyclePersistsData(t *testing.T) {
 	if got, want := len(view.Conversations[0].Messages), 2; got != want {
 		t.Fatalf("expected %d messages, got %d", want, got)
 	}
+	if !view.Settings.HasAPIKey {
+		t.Fatal("expected API key presence to be exposed in state view")
+	}
 
-	reloaded, err := NewStore(storePath)
+	reloaded, err := newStore(storePath, secretStore)
 	if err != nil {
 		t.Fatalf("reloading store error = %v", err)
 	}
 
-	exported := reloaded.Export()
+	exported, err := reloaded.Export()
+	if err != nil {
+		t.Fatalf("Export() error = %v", err)
+	}
 	if got, want := exported.Settings.Model, model; got != want {
 		t.Fatalf("expected model %q, got %q", want, got)
+	}
+	if exported.Settings.APIKey != "" {
+		t.Fatalf("expected export to omit API key, got %q", exported.Settings.APIKey)
 	}
 	if got, want := len(exported.Conversations[0].Messages), 2; got != want {
 		t.Fatalf("expected %d persisted messages, got %d", want, got)
@@ -72,15 +104,16 @@ func TestStoreChatLifecyclePersistsData(t *testing.T) {
 func TestReplaceStateNormalizesImportedData(t *testing.T) {
 	t.Parallel()
 
-	store, err := NewStore(filepath.Join(t.TempDir(), "data.json"))
+	store, err := newStore(filepath.Join(t.TempDir(), "data.db"), &memorySecretStore{})
 	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
+		t.Fatalf("newStore() error = %v", err)
 	}
 
 	view, err := store.ReplaceState(AppState{
 		Settings: Settings{
 			BaseURL: "",
 			Model:   "",
+			APIKey:  "should-not-import",
 		},
 		Conversations: []Conversation{
 			{
@@ -110,5 +143,48 @@ func TestReplaceStateNormalizesImportedData(t *testing.T) {
 	}
 	if got, want := len(view.Conversations[0].Messages), 2; got != want {
 		t.Fatalf("expected %d normalized messages, got %d", want, got)
+	}
+	if view.Settings.HasAPIKey {
+		t.Fatal("expected imported API key to be ignored")
+	}
+}
+
+func TestUpdateConversationSupportsPinArchiveAndRename(t *testing.T) {
+	t.Parallel()
+
+	store, err := newStore(filepath.Join(t.TempDir(), "data.db"), &memorySecretStore{})
+	if err != nil {
+		t.Fatalf("newStore() error = %v", err)
+	}
+
+	_, conversation, err := store.CreateConversation("Original")
+	if err != nil {
+		t.Fatalf("CreateConversation() error = %v", err)
+	}
+
+	title := "Renamed"
+	pinned := true
+	archived := true
+	view, updated, err := store.UpdateConversation(ConversationUpdate{
+		ID:       conversation.ID,
+		Title:    &title,
+		Pinned:   &pinned,
+		Archived: &archived,
+	})
+	if err != nil {
+		t.Fatalf("UpdateConversation() error = %v", err)
+	}
+
+	if updated.Title != title {
+		t.Fatalf("expected title %q, got %q", title, updated.Title)
+	}
+	if !updated.Pinned {
+		t.Fatal("expected conversation to be pinned")
+	}
+	if !updated.Archived {
+		t.Fatal("expected conversation to be archived")
+	}
+	if got, want := view.Conversations[0].Title, title; got != want {
+		t.Fatalf("expected persisted title %q, got %q", want, got)
 	}
 }

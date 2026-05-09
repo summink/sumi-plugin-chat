@@ -10,6 +10,7 @@
       --bg: #0f172a;
       --panel: #111827;
       --panel-soft: #1f2937;
+      --panel-muted: #0b1220;
       --line: #334155;
       --text: #e5e7eb;
       --muted: #94a3b8;
@@ -17,6 +18,7 @@
       --danger: #f87171;
       --user: #1d4ed8;
       --assistant: #065f46;
+      --warning: #f59e0b;
     }
 
     * {
@@ -28,39 +30,6 @@
       font-family: Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-    }
-
-    .app {
-      display: grid;
-      grid-template-columns: 280px 1fr 320px;
-      min-height: 100vh;
-    }
-
-    .panel {
-      border-right: 1px solid var(--line);
-      background: var(--panel);
-      padding: 16px;
-      overflow: auto;
-    }
-
-    .panel:last-child {
-      border-right: 0;
-      border-left: 1px solid var(--line);
-    }
-
-    .sidebar-title,
-    .section-title {
-      margin: 0 0 12px;
-      font-size: 18px;
-    }
-
-    .toolbar,
-    .import-row,
-    .settings-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
     }
 
     button,
@@ -91,6 +60,11 @@
       border-color: transparent;
     }
 
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     input,
     textarea {
       width: 100%;
@@ -103,28 +77,22 @@
       resize: vertical;
     }
 
-    .conversation-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr 320px;
+      min-height: 100vh;
     }
 
-    .conversation-item {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 12px;
+    .panel {
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      padding: 16px;
+      overflow: auto;
     }
 
-    .conversation-item.active {
-      outline: 2px solid var(--accent);
-    }
-
-    .conversation-item small,
-    .muted {
-      display: block;
-      color: var(--muted);
-      margin-top: 4px;
+    .panel:last-child {
+      border-right: 0;
+      border-left: 1px solid var(--line);
     }
 
     .main {
@@ -137,12 +105,90 @@
     .main-header,
     .composer {
       padding: 16px;
+    }
+
+    .main-header {
       border-bottom: 1px solid var(--line);
     }
 
     .composer {
-      border-bottom: 0;
       border-top: 1px solid var(--line);
+    }
+
+    .toolbar,
+    .row,
+    .view-toggle,
+    .settings-actions,
+    .conversation-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar,
+    .search-section,
+    .view-toggle,
+    .conversation-actions,
+    .settings-actions {
+      margin-bottom: 12px;
+    }
+
+    .sidebar-title,
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .conversation-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .conversation-item {
+      width: 100%;
+      text-align: left;
+      display: block;
+      padding: 12px;
+      background: var(--panel-muted);
+    }
+
+    .conversation-item.active {
+      outline: 2px solid var(--accent);
+    }
+
+    .conversation-item strong,
+    .conversation-item small {
+      display: block;
+    }
+
+    .conversation-item small,
+    .muted {
+      color: var(--muted);
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .tag.pinned {
+      color: #bfdbfe;
+    }
+
+    .tag.archived {
+      color: #fde68a;
     }
 
     .messages {
@@ -154,7 +200,7 @@
     }
 
     .message {
-      max-width: 90%;
+      max-width: 92%;
       padding: 12px;
       border-radius: 12px;
       white-space: pre-wrap;
@@ -169,6 +215,10 @@
     .message.assistant {
       align-self: flex-start;
       background: var(--assistant);
+    }
+
+    .message.streaming {
+      border: 1px dashed rgba(255, 255, 255, 0.35);
     }
 
     .empty {
@@ -190,7 +240,15 @@
       margin-bottom: 12px;
     }
 
-    @media (max-width: 1100px) {
+    .header-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1200px) {
       .app {
         grid-template-columns: 1fr;
       }
@@ -215,24 +273,40 @@
         <button id="new-chat" class="primary">New chat</button>
         <button id="export-data">Export</button>
       </div>
-      <div class="import-row">
+      <div class="toolbar">
         <input id="import-file" type="file" accept="application/json">
         <button id="import-data">Import</button>
+      </div>
+      <div class="search-section">
+        <input id="search-input" type="search" placeholder="Search chats and messages">
+      </div>
+      <div class="view-toggle">
+        <button id="show-active" class="primary">Active</button>
+        <button id="show-archived">Archived</button>
       </div>
       <div id="conversation-list" class="conversation-list"></div>
     </aside>
 
     <main class="main">
       <div class="main-header">
-        <h2 id="chat-title" class="section-title">AI Chat</h2>
-        <div id="chat-subtitle" class="muted">Select a chat or send a new message to start one.</div>
+        <div class="header-line">
+          <div>
+            <h2 id="chat-title" class="section-title">AI Chat</h2>
+            <div id="chat-subtitle" class="muted">Select a chat or send a new message to start one.</div>
+          </div>
+          <div id="conversation-actions" class="conversation-actions">
+            <button id="rename-chat" type="button">Rename</button>
+            <button id="pin-chat" type="button">Pin</button>
+            <button id="archive-chat" type="button">Archive</button>
+            <button id="delete-chat" type="button" class="danger">Delete</button>
+          </div>
+        </div>
       </div>
       <div id="messages" class="messages"></div>
       <form id="composer" class="composer">
         <textarea id="message-input" placeholder="Ask something..."></textarea>
         <div class="toolbar">
           <button type="submit" class="primary" id="send-message">Send</button>
-          <button type="button" class="danger" id="delete-chat">Delete current chat</button>
         </div>
         <div id="status" class="status"></div>
       </form>
@@ -270,7 +344,11 @@
     const state = {
       settings: null,
       conversations: [],
-      currentConversationId: ""
+      currentConversationId: "",
+      draftAssistant: "",
+      search: "",
+      showArchived: false,
+      streaming: false
     };
 
     const conversationList = document.getElementById("conversation-list");
@@ -281,6 +359,13 @@
     const apiKeyStatus = document.getElementById("api-key-status");
     const messageInput = document.getElementById("message-input");
     const importFile = document.getElementById("import-file");
+    const sendButton = document.getElementById("send-message");
+    const activeButton = document.getElementById("show-active");
+    const archivedButton = document.getElementById("show-archived");
+    const renameButton = document.getElementById("rename-chat");
+    const pinButton = document.getElementById("pin-chat");
+    const archiveButton = document.getElementById("archive-chat");
+    const deleteButton = document.getElementById("delete-chat");
 
     function setStatus(message, isError = false) {
       statusEl.textContent = message || "";
@@ -288,24 +373,58 @@
     }
 
     function sortConversations(conversations) {
-      return [...conversations].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+      return [...conversations].sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+          return a.pinned ? -1 : 1;
+        }
+        return new Date(b.updatedAt) - new Date(a.updatedAt);
+      });
+    }
+
+    function filteredConversations() {
+      const query = state.search.trim().toLowerCase();
+      return sortConversations(state.conversations).filter((conversation) => {
+        if (Boolean(conversation.archived) !== state.showArchived) {
+          return false;
+        }
+        if (!query) {
+          return true;
+        }
+        if ((conversation.title || "").toLowerCase().includes(query)) {
+          return true;
+        }
+        return Array.isArray(conversation.messages) && conversation.messages.some((message) =>
+          (message.content || "").toLowerCase().includes(query)
+        );
+      });
     }
 
     function currentConversation() {
       return state.conversations.find((conversation) => conversation.id === state.currentConversationId) || null;
     }
 
+    function ensureCurrentConversation() {
+      const available = filteredConversations();
+      if (available.some((conversation) => conversation.id === state.currentConversationId)) {
+        return;
+      }
+      state.currentConversationId = available[0] ? available[0].id : "";
+    }
+
     function applyState(nextState) {
       state.settings = nextState.settings;
       state.conversations = Array.isArray(nextState.conversations) ? nextState.conversations : [];
+      ensureCurrentConversation();
+      render();
+    }
 
-      if (!state.currentConversationId || !state.conversations.some((item) => item.id === state.currentConversationId)) {
-        state.currentConversationId = state.conversations[0] ? state.conversations[0].id : "";
-      }
-
+    function render() {
       renderSettings();
+      renderViewToggle();
       renderConversations();
       renderMessages();
+      renderConversationActions();
+      renderComposerState();
     }
 
     function renderSettings() {
@@ -317,17 +436,29 @@
       document.getElementById("model").value = state.settings.model || "";
       document.getElementById("system-prompt").value = state.settings.systemPrompt || "";
       document.getElementById("api-key").value = "";
-      apiKeyStatus.textContent = state.settings.hasApiKey ? "A local API key is saved on this server." : "No API key is saved yet.";
+      apiKeyStatus.textContent = state.settings.hasApiKey
+        ? "API key is stored securely in the local credential manager."
+        : "No API key is saved yet.";
+    }
+
+    function renderViewToggle() {
+      if (state.showArchived) {
+        activeButton.classList.remove("primary");
+        archivedButton.classList.add("primary");
+      } else {
+        archivedButton.classList.remove("primary");
+        activeButton.classList.add("primary");
+      }
     }
 
     function renderConversations() {
       conversationList.innerHTML = "";
-      const items = sortConversations(state.conversations);
+      const items = filteredConversations();
 
       if (!items.length) {
         const empty = document.createElement("div");
         empty.className = "muted";
-        empty.textContent = "No chats yet.";
+        empty.textContent = state.showArchived ? "No archived chats." : "No chats yet.";
         conversationList.appendChild(empty);
         return;
       }
@@ -338,19 +469,34 @@
         if (conversation.id === state.currentConversationId) {
           button.classList.add("active");
         }
-        button.innerHTML = "";
 
         const title = document.createElement("strong");
         title.textContent = conversation.title;
+
         const meta = document.createElement("small");
-        meta.textContent = `${conversation.messages.length} messages`;
+        meta.textContent = `${conversation.messages.length} messages · ${new Date(conversation.updatedAt).toLocaleString()}`;
+
+        const tags = document.createElement("div");
+        tags.className = "tag-row";
+        if (conversation.pinned) {
+          const pinnedTag = document.createElement("span");
+          pinnedTag.className = "tag pinned";
+          pinnedTag.textContent = "Pinned";
+          tags.appendChild(pinnedTag);
+        }
+        if (conversation.archived) {
+          const archivedTag = document.createElement("span");
+          archivedTag.className = "tag archived";
+          archivedTag.textContent = "Archived";
+          tags.appendChild(archivedTag);
+        }
 
         button.appendChild(title);
         button.appendChild(meta);
+        button.appendChild(tags);
         button.addEventListener("click", () => {
           state.currentConversationId = conversation.id;
-          renderConversations();
-          renderMessages();
+          render();
         });
 
         conversationList.appendChild(button);
@@ -372,24 +518,67 @@
       }
 
       chatTitle.textContent = conversation.title;
-      chatSubtitle.textContent = `Updated ${new Date(conversation.updatedAt).toLocaleString()}`;
+      const details = [];
+      details.push(`Updated ${new Date(conversation.updatedAt).toLocaleString()}`);
+      if (conversation.pinned) {
+        details.push("Pinned");
+      }
+      if (conversation.archived) {
+        details.push("Archived");
+      }
+      chatSubtitle.textContent = details.join(" · ");
 
-      if (!conversation.messages.length) {
+      if (!conversation.messages.length && !state.draftAssistant) {
         const empty = document.createElement("div");
         empty.className = "empty";
         empty.textContent = "This chat is empty. Send a message to begin.";
         messages.appendChild(empty);
+      } else {
+        conversation.messages.forEach((message) => {
+          const item = document.createElement("div");
+          item.className = `message ${message.role}`;
+          item.textContent = message.content;
+          messages.appendChild(item);
+        });
+      }
+
+      if (state.draftAssistant) {
+        const item = document.createElement("div");
+        item.className = "message assistant streaming";
+        item.textContent = state.draftAssistant;
+        messages.appendChild(item);
+      }
+
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function renderConversationActions() {
+      const conversation = currentConversation();
+      const disabled = !conversation || state.streaming;
+      renameButton.disabled = disabled;
+      pinButton.disabled = disabled;
+      archiveButton.disabled = disabled;
+      deleteButton.disabled = disabled;
+
+      if (!conversation) {
+        pinButton.textContent = "Pin";
+        archiveButton.textContent = "Archive";
         return;
       }
 
-      conversation.messages.forEach((message) => {
-        const item = document.createElement("div");
-        item.className = `message ${message.role}`;
-        item.textContent = message.content;
-        messages.appendChild(item);
-      });
+      pinButton.textContent = conversation.pinned ? "Unpin" : "Pin";
+      archiveButton.textContent = conversation.archived ? "Unarchive" : "Archive";
+    }
 
-      messages.scrollTop = messages.scrollHeight;
+    function renderComposerState() {
+      const conversation = currentConversation();
+      const archived = Boolean(conversation && conversation.archived);
+      messageInput.disabled = state.streaming || archived;
+      sendButton.disabled = state.streaming || archived;
+
+      if (archived) {
+        setStatus("Unarchive this chat before sending new messages.");
+      }
     }
 
     async function fetchState() {
@@ -417,6 +606,77 @@
         throw error;
       }
       return data;
+    }
+
+    async function patchConversation(payload) {
+      const response = await postJSON("/api/conversations", payload, { method: "PATCH" });
+      state.currentConversationId = response.conversationId;
+      applyState(response.state);
+    }
+
+    async function consumeStream(response) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const result = await reader.read();
+        if (result.done) {
+          break;
+        }
+
+        buffer += decoder.decode(result.value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) {
+            continue;
+          }
+
+          const event = JSON.parse(line);
+          if (event.type === "start") {
+            state.draftAssistant = "";
+            state.currentConversationId = event.conversationId;
+            applyState(event.state);
+            continue;
+          }
+          if (event.type === "delta") {
+            state.draftAssistant += event.delta || "";
+            renderMessages();
+            continue;
+          }
+          if (event.type === "done") {
+            state.draftAssistant = "";
+            state.currentConversationId = event.conversationId;
+            applyState(event.state);
+            setStatus("Reply received.");
+            continue;
+          }
+          if (event.type === "error") {
+            state.draftAssistant = "";
+            if (event.state) {
+              applyState(event.state);
+            }
+            if (event.conversationId) {
+              state.currentConversationId = event.conversationId;
+            }
+            render();
+            throw new Error(event.error || "Streaming failed");
+          }
+        }
+      }
+
+      if (buffer.trim()) {
+        const event = JSON.parse(buffer.trim());
+        if (event.type === "done" && event.state) {
+          state.draftAssistant = "";
+          state.currentConversationId = event.conversationId;
+          applyState(event.state);
+          setStatus("Reply received.");
+        }
+      }
     }
 
     document.getElementById("settings-form").addEventListener("submit", async (event) => {
@@ -463,21 +723,75 @@
         const payload = await postJSON("/api/conversations", { title: "" });
         applyState(payload.state);
         state.currentConversationId = payload.conversationId;
-        renderConversations();
-        renderMessages();
+        render();
         setStatus("New chat created.");
       } catch (error) {
         setStatus(error.message, true);
       }
     });
 
-    document.getElementById("delete-chat").addEventListener("click", async () => {
+    renameButton.addEventListener("click", async () => {
+      const conversation = currentConversation();
+      if (!conversation) {
+        return;
+      }
+
+      const title = window.prompt("Rename chat", conversation.title || "");
+      if (title === null) {
+        return;
+      }
+
+      setStatus("Renaming chat...");
+      try {
+        await patchConversation({ id: conversation.id, title });
+        setStatus("Chat renamed.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    pinButton.addEventListener("click", async () => {
+      const conversation = currentConversation();
+      if (!conversation) {
+        return;
+      }
+
+      setStatus(conversation.pinned ? "Removing pin..." : "Pinning chat...");
+      try {
+        await patchConversation({ id: conversation.id, pinned: !conversation.pinned });
+        setStatus(conversation.pinned ? "Chat unpinned." : "Chat pinned.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    archiveButton.addEventListener("click", async () => {
+      const conversation = currentConversation();
+      if (!conversation) {
+        return;
+      }
+
+      setStatus(conversation.archived ? "Restoring chat..." : "Archiving chat...");
+      try {
+        await patchConversation({ id: conversation.id, archived: !conversation.archived });
+        ensureCurrentConversation();
+        render();
+        setStatus(conversation.archived ? "Chat restored." : "Chat archived.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    deleteButton.addEventListener("click", async () => {
       if (!state.currentConversationId) {
         setStatus("No chat selected.", true);
         return;
       }
-      setStatus("Deleting chat...");
+      if (!window.confirm("Delete this chat permanently?")) {
+        return;
+      }
 
+      setStatus("Deleting chat...");
       try {
         const response = await fetch(`/api/conversations?id=${encodeURIComponent(state.currentConversationId)}`, {
           method: "DELETE"
@@ -501,30 +815,36 @@
         return;
       }
 
-      setStatus("Waiting for AI response...");
-      document.getElementById("send-message").disabled = true;
+      state.streaming = true;
+      state.draftAssistant = "";
+      renderComposerState();
+      setStatus("Streaming AI response...");
 
       try {
-        const payload = await postJSON("/api/chat", {
-          conversationId: state.currentConversationId,
-          message
+        const response = await fetch("/api/chat/stream", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            conversationId: state.currentConversationId,
+            message
+          })
         });
-        applyState(payload.state);
-        state.currentConversationId = payload.conversationId;
-        messageInput.value = "";
-        renderConversations();
-        renderMessages();
-        setStatus("Reply received.");
-      } catch (error) {
-        if (error.payload && error.payload.state) {
-          applyState(error.payload.state);
-          state.currentConversationId = error.payload.conversationId || state.currentConversationId;
-          renderConversations();
-          renderMessages();
+
+        if (!response.ok) {
+          const payload = await response.json();
+          throw new Error(payload.error || "Request failed");
         }
+
+        messageInput.value = "";
+        await consumeStream(response);
+      } catch (error) {
         setStatus(error.message, true);
       } finally {
-        document.getElementById("send-message").disabled = false;
+        state.streaming = false;
+        state.draftAssistant = "";
+        render();
       }
     });
 
@@ -554,10 +874,28 @@
           throw new Error(payload.error || "Import failed");
         }
         applyState(payload);
-        setStatus("Backup imported.");
+        setStatus("Backup imported. Saved API key was not changed.");
       } catch (error) {
         setStatus(error.message, true);
       }
+    });
+
+    document.getElementById("search-input").addEventListener("input", (event) => {
+      state.search = event.target.value || "";
+      ensureCurrentConversation();
+      render();
+    });
+
+    activeButton.addEventListener("click", () => {
+      state.showArchived = false;
+      ensureCurrentConversation();
+      render();
+    });
+
+    archivedButton.addEventListener("click", () => {
+      state.showArchived = true;
+      ensureCurrentConversation();
+      render();
     });
 
     fetchState().catch((error) => {
